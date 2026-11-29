@@ -1,4 +1,5 @@
 import Proposal from './Proposal.jsx'
+import { SavedVideo } from './VideoEvidence.jsx'
 
 const STATUS_LABELS = {
   draft: 'Draft, not analysed',
@@ -31,6 +32,7 @@ export default function History({ orders, inspections }) {
               </p>
             ))}
             <Proposal inspection={item} />
+            <SavedVideo inspection={item} />
             <time className="muted" dateTime={item.created_at}>
               {new Date(item.created_at).toLocaleString('en-IN')}
             </time>

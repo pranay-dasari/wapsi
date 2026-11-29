@@ -20,7 +20,7 @@ def client(make_client):
 
 
 def save(client, order_id="WP-101", transcript="Collar pe stain hai"):
-    return client.post("/api/inspections", json={"order_id": order_id, "transcript": transcript})
+    return client.post("/api/inspections", data={"order_id": order_id, "transcript": transcript})
 
 
 def test_five_sample_orders(client):
@@ -71,7 +71,7 @@ def test_devanagari_transcript_round_trips(client):
     ],
 )
 def test_bad_input_is_rejected(client, payload):
-    assert client.post("/api/inspections", json=payload).status_code == 422
+    assert client.post("/api/inspections", data=payload).status_code == 422
     assert client.get("/api/inspections").json() == []
 
 

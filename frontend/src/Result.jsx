@@ -4,6 +4,7 @@ import { readBack } from './labels.js'
 import MicButton, { stopListening } from './MicButton.jsx'
 import Proposal from './Proposal.jsx'
 import { speak, stopSpeaking } from './speech.js'
+import { SavedVideo } from './VideoEvidence.jsx'
 
 // The latest proposal: read it back, and correct it by voice or text.
 export default function Result({ inspection, lang, onCorrected }) {
@@ -46,6 +47,7 @@ export default function Result({ inspection, lang, onCorrected }) {
         </p>
       ))}
       <Proposal inspection={inspection} />
+      <SavedVideo inspection={inspection} />
       <div className="row buttons">
         <button type="button" onClick={() => speak(readBack(inspection, lang), lang)}>
           🔊 Read aloud

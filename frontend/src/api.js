@@ -25,7 +25,13 @@ const post = (path, body) =>
     body: JSON.stringify(body),
   })
 
-export const createInspection = (orderId, transcript) =>
-  post('/api/inspections', { order_id: orderId, transcript })
+// A form, because it may carry the video. Only the transcript is analysed.
+export function createInspection(orderId, transcript, video) {
+  const form = new FormData()
+  form.set('order_id', orderId)
+  form.set('transcript', transcript)
+  if (video) form.set('video', video)
+  return request('/api/inspections', { method: 'POST', body: form })
+}
 
 export const correctInspection = (id, text) => post(`/api/inspections/${id}/correct`, { text })

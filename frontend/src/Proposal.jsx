@@ -2,7 +2,7 @@ import { ACTIONS, ITEM_MATCH, OBSERVATIONS } from './labels.js'
 
 const SOURCES = {
   rules: 'Read by keyword rules, not AI',
-  model: 'Read by a language model',
+  model: 'Suggested by a language model, check it',
 }
 
 function describe(observations) {

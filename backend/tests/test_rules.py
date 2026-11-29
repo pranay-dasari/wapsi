@@ -93,7 +93,7 @@ def client(monkeypatch, tmp_path):
 
 
 def post(client, order_id, text):
-    return client.post("/api/inspections", json={"order_id": order_id, "transcript": text})
+    return client.post("/api/inspections", data={"order_id": order_id, "transcript": text})
 
 
 def test_api_returns_a_rule_based_proposal(client):

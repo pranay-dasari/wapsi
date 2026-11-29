@@ -14,7 +14,7 @@ def client(monkeypatch, key: str | None) -> TestClient:
 
 def test_health_without_key(monkeypatch):
     body = client(monkeypatch, None).get("/api/health").json()
-    assert body == {"status": "ok", "key_set": False}
+    assert body == {"status": "ok", "key_set": False, "model_ready": False}
 
 
 def test_blank_key_counts_as_not_set(monkeypatch):

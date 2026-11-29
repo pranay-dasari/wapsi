@@ -40,13 +40,6 @@ class Inspection(BaseModel):
     decided_at: str | None
 
 
-class NewInspection(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    order_id: str = Field(min_length=1, max_length=40)
-    transcript: str = Field(min_length=1, max_length=2000)
-
-
 class Correction(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 

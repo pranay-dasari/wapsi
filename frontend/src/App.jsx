@@ -12,7 +12,18 @@ function StatusBanner({ health }) {
       </p>
     )
   }
-  return <p className="banner">Key set.</p>
+  if (!health.model_ready) {
+    return (
+      <p className="banner banner-warn">
+        <strong>Key set, but LLM_BASE_URL or LLM_MODEL is missing.</strong> Using keyword rules, not AI.
+      </p>
+    )
+  }
+  return (
+    <p className="banner">
+      <strong>Model configured.</strong> The transcript (never the video) is sent to it. It only suggests.
+    </p>
+  )
 }
 
 export default function App() {

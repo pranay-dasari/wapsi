@@ -63,7 +63,7 @@ def client(monkeypatch, tmp_path):
 
 
 def propose(client, text="item sahi hai, collar pe stain hai"):
-    return client.post("/api/inspections", json={"order_id": "WP-101", "transcript": text}).json()
+    return client.post("/api/inspections", data={"order_id": "WP-101", "transcript": text}).json()
 
 
 def correct(client, inspection_id, text):

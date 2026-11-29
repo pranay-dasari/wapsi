@@ -17,6 +17,14 @@ class Settings:
     def key_set(self) -> bool:
         return bool(self.llm_api_key)
 
+    @property
+    def model_ready(self) -> bool:
+        return all((self.llm_base_url, self.llm_api_key, self.llm_model))
+
+    @property
+    def video_dir(self) -> Path:
+        return self.data_dir / "videos"
+
 
 def load_settings() -> Settings:
     root = Path(__file__).resolve().parents[2]

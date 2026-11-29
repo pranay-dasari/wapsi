@@ -4,6 +4,7 @@ import { readBack } from './labels.js'
 import MicButton, { stopListening } from './MicButton.jsx'
 import Result from './Result.jsx'
 import { speak, spokenOrderId } from './speech.js'
+import VideoEvidence from './VideoEvidence.jsx'
 
 export default function NewInspection({ orders, onSaved }) {
   const [lang, setLang] = useState('hi-IN')
@@ -12,10 +13,12 @@ export default function NewInspection({ orders, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [result, setResult] = useState(null)
+  const [video, setVideo] = useState(null)
+  const [recording, setRecording] = useState(false)
   // What was typed before the mic was tapped, so speech is added after it.
   const typed = useRef('')
 
-  const ready = orderId.trim() !== '' && transcript.trim() !== '' && !saving
+  const ready = orderId.trim() !== '' && transcript.trim() !== '' && !saving && !recording
 
   function editTranscript(value) {
     setTranscript(value)
@@ -29,9 +32,10 @@ export default function NewInspection({ orders, onSaved }) {
     setError(null)
     setResult(null)
     try {
-      const saved = await createInspection(orderId, transcript)
+      const saved = await createInspection(orderId, transcript, video)
       editTranscript('')
       setOrderId('')
+      setVideo(null)
       setResult(saved)
       speak(readBack(saved, lang), lang)
       onSaved()
@@ -111,6 +115,9 @@ export default function NewInspection({ orders, onSaved }) {
         />
         <p className="muted hint">Say whether it is the right item, for example “item sahi hai”.</p>
 
+        <VideoEvidence video={video} onChange={setVideo} onRecording={setRecording} />
+
+        {recording && <p className="muted hint">Stop the video before checking.</p>}
         <button type="submit" className="primary" disabled={!ready}>
           {saving ? 'Checking…' : 'Check inspection'}
         </button>

@@ -135,11 +135,13 @@ class Database:
         action: Action,
         reason: str,
         source: Source,
+        video_path: str | None = None,
     ) -> Inspection:
         values = _proposal_values(reading, action, reason) | {
             "order_id": order_id,
             "transcript": transcript,
             "source": source,
+            "video_path": video_path,
             "status": "proposed",
             "created_at": now(),
         }
@@ -157,10 +159,12 @@ class Database:
         action: Action,
         reason: str,
         corrections: list[str],
+        source: Source,
     ) -> Inspection | None:
         """Change a proposal. Returns None if it is no longer open for changes."""
         values = _proposal_values(reading, action, reason) | {
-            "corrections": json.dumps(corrections, ensure_ascii=False)
+            "corrections": json.dumps(corrections, ensure_ascii=False),
+            "source": source,
         }
         assignments = ", ".join(f"{name} = :{name}" for name in values)
         with self.connect() as db:

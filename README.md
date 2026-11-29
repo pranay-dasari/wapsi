@@ -18,15 +18,35 @@ WAPSI_PORT=8010 docker compose up --build
 
 ## Status
 
-Step 4 of 7.
+Step 5 of 7.
 
 - Five made-up sample orders, stored in SQLite. No shop or OMS is connected.
-- Speak or type the order ID, the inspection and corrections (Hindi, Hinglish, English).
-  The proposal is read back aloud.
-- Words are read by a **keyword parser, not AI**. Nothing is final.
-- Not built yet: video, model, approval.
+- Speak or type the order ID, the inspection and corrections. The proposal is read back.
+- Optional video evidence (record or upload), saved on local disk and played back in history.
+- Words are read by a keyword parser, or by a language model if you configure one.
+- Not built yet: approval.
 
-Records are kept in a Docker volume. `docker compose down -v` erases them.
+Records and videos are kept in a Docker volume. `docker compose down -v` erases them.
+
+## Video
+
+The video is **evidence only and is never analysed**, by rules or by a model. Limits:
+WebM, MP4 or MOV, 50 MB, 60 seconds. The server enforces size and type. The 60 second
+limit is enforced by the browser only, and cannot be checked for an uploaded file whose
+length the browser cannot read.
+
+## Language model (optional)
+
+Copy `.env.example` to `.env` and set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for
+any OpenAI-compatible chat completions API, then run `docker compose up --build` again.
+
+- Sent to the provider: the transcript, and for a correction also the earlier findings.
+  Never the video or the order details.
+- The answer is checked against a fixed schema. On any error, bad answer or timeout
+  (12 seconds), the keyword rules are used and the screen says so.
+- The model never chooses the action. Backend rules do, and a restock is refused if the
+  keyword rules hear a problem the model missed.
+- **Tested only against a fake server so far, not against a real model.**
 
 ## Voice
 
