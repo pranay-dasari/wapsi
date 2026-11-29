@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { correctInspection } from './api.js'
 import Decision from './Decision.jsx'
+import { SpeakerIcon } from './icons.jsx'
 import { readBack } from './labels.js'
 import MicButton, { stopListening } from './MicButton.jsx'
 import Proposal from './Proposal.jsx'
@@ -40,7 +41,7 @@ export default function Result({ inspection, lang, approvedId, onChanged, onStal
   }
 
   return (
-    <section className="card" aria-live="polite" ref={card}>
+    <section className="card result" aria-live="polite" ref={card}>
       <h2>
         Inspection #{inspection.id} for {inspection.order_id}
       </h2>
@@ -49,7 +50,7 @@ export default function Result({ inspection, lang, approvedId, onChanged, onStal
           <strong>Proposal only. Not saved as final until you approve.</strong>
         </p>
       )}
-      <p className="muted">Heard: {inspection.transcript}</p>
+      <p className="quote">Heard: {inspection.transcript}</p>
       {inspection.corrections.map((correction, index) => (
         <p className="muted" key={index}>
           Correction: {correction}
@@ -61,7 +62,8 @@ export default function Result({ inspection, lang, approvedId, onChanged, onStal
         <>
           <div className="row buttons">
             <button type="button" onClick={() => speak(readBack(inspection, lang), lang)}>
-              🔊 Read aloud
+              <SpeakerIcon />
+              Read aloud
             </button>
             <button type="button" onClick={stopSpeaking}>
               Stop voice

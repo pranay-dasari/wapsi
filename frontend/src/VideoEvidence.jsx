@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { StopIcon, VideoIcon } from './icons.jsx'
 
 export const MAX_SECONDS = 60
 const MAX_BYTES = 50 * 1024 * 1024
@@ -127,18 +128,22 @@ export default function VideoEvidence({ video, onChange, onRecording }) {
 
   return (
     <fieldset>
-      <legend>3. Video evidence (optional, up to 60 seconds)</legend>
+      <legend>
+        <span className="num">3</span>Video evidence <small>optional, up to 60 seconds</small>
+      </legend>
       <p className="muted hint">Saved on this computer as proof. It is not analysed.</p>
 
       <video ref={live} className="evidence" autoPlay muted playsInline hidden={!recording} />
       {recording ? (
         <button type="button" className="recording" onClick={() => session.current.recorder.stop()}>
-          ■ Stop video ({seconds}s / {MAX_SECONDS}s)
+          <StopIcon />
+          Stop video ({seconds}s / {MAX_SECONDS}s)
         </button>
       ) : (
         <>
           <button type="button" className="wide" onClick={start} disabled={starting}>
-            {starting ? 'Opening camera…' : video ? '🎥 Record again' : '🎥 Record video'}
+            <VideoIcon />
+            {starting ? 'Opening camera…' : video ? 'Record again' : 'Record video'}
           </button>
           <label className="check">
             <input type="checkbox" checked={withSound} onChange={(e) => setWithSound(e.target.checked)} />

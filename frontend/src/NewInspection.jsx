@@ -6,6 +6,15 @@ import Result from './Result.jsx'
 import { speak, spokenOrderId } from './speech.js'
 import VideoEvidence from './VideoEvidence.jsx'
 
+// Swatches for the sample colours.
+const SWATCHES = {
+  'Indigo blue': '#3d4a9a',
+  White: '#ffffff',
+  Maroon: '#7c2038',
+  'Light blue': '#93bfe0',
+  'Mustard yellow': '#d8a21c',
+}
+
 export default function NewInspection({ orders, inspections, approved, onChanged, onStale }) {
   const [lang, setLang] = useState('hi-IN')
   const [orderId, setOrderId] = useState('')
@@ -49,40 +58,53 @@ export default function NewInspection({ orders, inspections, approved, onChanged
       <form className="card" onSubmit={save}>
         <h2>New inspection</h2>
 
-        <label>
-          Voice language
-          <select
-            value={lang}
-            onChange={(event) => {
-              stopListening()
-              setLang(event.target.value)
-            }}
-          >
-            <option value="hi-IN">Hindi / Hinglish (hi-IN)</option>
-            <option value="en-IN">English / Hinglish (en-IN)</option>
-          </select>
-        </label>
+        <div className="segmented" role="radiogroup" aria-label="Voice language">
+          {[
+            ['hi-IN', 'Hindi / Hinglish'],
+            ['en-IN', 'English / Hinglish'],
+          ].map(([value, name]) => (
+            <button
+              type="button"
+              role="radio"
+              key={value}
+              aria-checked={lang === value}
+              onClick={() => {
+                stopListening()
+                setLang(value)
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
         <p className="muted hint">
           Voice input uses the browser’s speech service. Chrome sends the audio to Google to turn it into text.
         </p>
 
         <fieldset>
-          <legend>1. Pick a sample order</legend>
-          {orders.map((order) => (
-            <button
-              type="button"
-              key={order.id}
-              className="order"
-              aria-pressed={order.id === chosen}
-              onClick={() => setOrderId(order.id)}
-            >
-              <strong>{order.id}</strong> {order.product}
-              <span className="muted">
-                {order.colour} · size {order.size} · {order.sku}
-                {approved.has(order.id) && ' · ✓ already approved'}
-              </span>
-            </button>
-          ))}
+          <legend>
+            <span className="num">1</span>Pick a sample order
+          </legend>
+          <div className="orders">
+            {orders.map((order) => (
+              <button
+                type="button"
+                key={order.id}
+                className="order"
+                aria-pressed={order.id === chosen}
+                onClick={() => setOrderId(order.id)}
+              >
+                <span className="swatch" style={{ background: SWATCHES[order.colour] }} />
+                <span>
+                  <strong>{order.product}</strong>
+                  <span className="muted">
+                    {order.id} · {order.colour} · size {order.size} · {order.sku}
+                  </span>
+                  {approved.has(order.id) && <span className="done">✓ already approved</span>}
+                </span>
+              </button>
+            ))}
+          </div>
         </fieldset>
 
         <label>
@@ -104,7 +126,9 @@ export default function NewInspection({ orders, inspections, approved, onChanged
         )}
 
         <label>
-          2. What do you see?
+          <span className="heading">
+            <span className="num">2</span>What do you see?
+          </span>
           <textarea
             value={transcript}
             onChange={(event) => setTranscript(event.target.value)}

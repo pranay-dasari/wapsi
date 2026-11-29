@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { MicIcon, StopIcon } from './icons.jsx'
 import { recognitionClass, stopSpeaking } from './speech.js'
 
 const PROBLEMS = {
@@ -69,7 +70,8 @@ export default function MicButton({ lang, onText, label, value = '' }) {
   return (
     <div className="mic">
       <button type="button" aria-pressed={listening} onClick={listening ? () => own.current.stop() : start}>
-        {listening ? '■ Stop listening' : `🎤 ${label}`}
+        {listening ? <StopIcon /> : <MicIcon />}
+        {listening ? 'Stop listening' : label}
       </button>
       {interim && <p className="muted hint">Hearing: {interim}</p>}
       {problem && <p className="note-error hint">{problem}</p>}

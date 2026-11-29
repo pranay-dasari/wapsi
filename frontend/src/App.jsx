@@ -68,18 +68,29 @@ export default function App() {
   }, [loadHistory])
 
   return (
-    <main>
-      <header>
-        <h1>WAPSI</h1>
-        <p>Returns inspection by voice</p>
+    <>
+      <header className="topbar">
+        <div className="wrap">
+          <img src="/favicon.svg" alt="" width="40" height="40" />
+          <div>
+            <h1>WAPSI</h1>
+            <p>Returns inspection by voice</p>
+          </div>
+        </div>
       </header>
-      {error ? (
-        <p className="banner banner-error">{error} Reload to try again.</p>
-      ) : (
-        <StatusBanner health={health} />
-      )}
-      <NewInspection orders={orders} {...records} />
-      <History orders={orders} loaded={loaded} {...records} />
-    </main>
+      <main className="wrap">
+        {error ? (
+          <p className="banner banner-error">{error} Reload to try again.</p>
+        ) : (
+          <StatusBanner health={health} />
+        )}
+        <div className="layout">
+          <div>
+            <NewInspection orders={orders} {...records} />
+          </div>
+          <History orders={orders} loaded={loaded} {...records} />
+        </div>
+      </main>
+    </>
   )
 }

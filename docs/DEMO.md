@@ -13,15 +13,15 @@
 | Time | Do | Say |
 |---|---|---|
 | 0:00 | Show the screen | "Small clothing sellers get returns every day. When there is a dispute, they often have no record. WAPSI makes one by voice." |
-| 0:20 | Point at the yellow banner | "No AI key here. It says so: these are keyword rules, not AI." |
-| 0:30 | Tap WP-101. Tap **Record video**, then **Speak inspection**. Hold up the item | Speak: **"Item sahi hai, collar pe stain hai"** |
+| 0:20 | Point at the yellow banner at the top | "No AI key here. It says so: these are keyword rules, not AI." |
+| 0:30 | Tap the cotton kurta (WP-101). Tap **Record video**, then **Speak inspection**. Hold up the item | Speak: **"Item sahi hai, collar pe stain hai"** |
 | 0:55 | Stop both. Tap **Check inspection**. Let the read-back play | "Stain on the collar, right item, so it proposes a claim draft. The video is proof only. It is not analysed." |
 | 1:15 | Tap **Speak correction**, then **Apply correction** | Speak: **"Stain nahi, dhaaga nikla hai"** |
 | 1:35 | Show the new result | "Now it is a loose thread. The rules don't cover that, so a person must check." |
 | 1:45 | Tap **Reject** | "Nothing is final until I decide." |
-| 1:55 | Tap WP-102. Type or speak, then **Check inspection** | **"Item sahi hai, tag missing hai"** |
+| 1:55 | Tap the formal shirt (WP-102). Type or speak, then **Check inspection** | **"Item sahi hai, tag missing hai"** |
 | 2:15 | Tap **Approve** | "Claim draft saved. Note what it says: no claim was filed anywhere." |
-| 2:25 | Scroll to history, play the video. Tap WP-102 again | "The record and its proof. And the same order cannot be approved twice." |
+| 2:25 | In history, open the cotton kurta record and play the video. Tap the formal shirt (WP-102) again | "The record and its proof. And the same order cannot be approved twice." |
 | 2:45 | Finish | "Sample orders, keyword rules by default, an optional model that only suggests, and a human always decides." |
 
 ## Backup lines (all type correctly)

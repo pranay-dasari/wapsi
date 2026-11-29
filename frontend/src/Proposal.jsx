@@ -5,34 +5,35 @@ const SOURCES = {
   model: 'Suggested by a language model, check it',
 }
 
-function describe(observations) {
-  if (observations.length === 0) return 'None recorded'
-  return observations
-    .map(({ type, location }) => {
-      const name = OBSERVATIONS[type] ?? type
-      return location ? `${name} (${location})` : name
-    })
-    .join(', ')
-}
-
 export default function Proposal({ inspection }) {
   // Drafts saved before analysis existed have nothing to show.
   if (!inspection.proposed_action) return null
+  const { observations, item_match: match, proposed_action: action } = inspection
 
   return (
-    <div className="proposal">
-      <span className="source">{SOURCES[inspection.source]}</span>
+    <div className={`proposal tone-${action}`}>
+      <div className="verdict">
+        <span className="eyebrow">Proposed action</span>
+        <strong>{ACTIONS[action]}</strong>
+        <p>{inspection.reason}</p>
+      </div>
       <dl>
         <dt>Observations</dt>
-        <dd>{describe(inspection.observations)}</dd>
+        <dd className="chips">
+          {observations.length === 0 && <span className="chip">None recorded</span>}
+          {observations.map(({ type, location }) => (
+            <span className="chip" key={`${type}-${location}`}>
+              {OBSERVATIONS[type] ?? type}
+              {location && <em> {location}</em>}
+            </span>
+          ))}
+        </dd>
         <dt>Item match</dt>
-        <dd>{ITEM_MATCH[inspection.item_match]}</dd>
-        <dt>Proposed action</dt>
         <dd>
-          <strong>{ACTIONS[inspection.proposed_action]}</strong>
+          <span className={`chip match-${match}`}>{ITEM_MATCH[match]}</span>
         </dd>
       </dl>
-      <p className="muted">{inspection.reason}</p>
+      <span className="source">{SOURCES[inspection.source]}</span>
     </div>
   )
 }
