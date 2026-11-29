@@ -25,6 +25,11 @@ export default function History({ orders, inspections }) {
             </div>
             <span className="muted">{products.get(item.order_id) ?? 'Unknown order'}</span>
             <p>{item.transcript}</p>
+            {item.corrections.map((correction, index) => (
+              <p className="muted" key={index}>
+                Correction: {correction}
+              </p>
+            ))}
             <Proposal inspection={item} />
             <time className="muted" dateTime={item.created_at}>
               {new Date(item.created_at).toLocaleString('en-IN')}

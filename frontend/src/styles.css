@@ -228,3 +228,52 @@ button {
   margin: 0;
   font-size: 0.85rem;
 }
+
+select {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  min-height: 2.75rem;
+  padding: 0.4rem;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: inherit;
+  font-weight: 400;
+}
+
+.hint {
+  font-size: 0.85rem;
+  margin: 0.3rem 0 0;
+}
+
+.mic {
+  margin: -0.35rem 0 0.9rem;
+}
+
+.mic button {
+  width: 100%;
+}
+
+.mic button[aria-pressed='true'] {
+  background: var(--error-bg);
+  border-color: var(--error-line);
+  font-weight: 600;
+}
+
+fieldset {
+  margin-top: 0.75rem;
+}
+
+.buttons button {
+  flex: 1;
+}
+
+.buttons {
+  margin-bottom: 0.75rem;
+}
+
+.history p.muted {
+  font-size: 0.85rem;
+}

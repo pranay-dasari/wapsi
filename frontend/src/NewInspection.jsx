@@ -1,26 +1,39 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createInspection } from './api.js'
-import Proposal from './Proposal.jsx'
+import { readBack } from './labels.js'
+import MicButton, { stopListening } from './MicButton.jsx'
+import Result from './Result.jsx'
+import { speak, spokenOrderId } from './speech.js'
 
 export default function NewInspection({ orders, onSaved }) {
+  const [lang, setLang] = useState('hi-IN')
   const [orderId, setOrderId] = useState('')
   const [transcript, setTranscript] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [result, setResult] = useState(null)
+  // What was typed before the mic was tapped, so speech is added after it.
+  const typed = useRef('')
 
   const ready = orderId.trim() !== '' && transcript.trim() !== '' && !saving
 
+  function editTranscript(value) {
+    setTranscript(value)
+    typed.current = value
+  }
+
   async function save(event) {
     event.preventDefault()
+    stopListening()
     setSaving(true)
     setError(null)
     setResult(null)
     try {
       const saved = await createInspection(orderId, transcript)
-      setTranscript('')
+      editTranscript('')
       setOrderId('')
       setResult(saved)
+      speak(readBack(saved, lang), lang)
       onSaved()
     } catch (problem) {
       setError(problem.message)
@@ -30,64 +43,95 @@ export default function NewInspection({ orders, onSaved }) {
   }
 
   return (
-    <form className="card" onSubmit={save}>
-      <h2>New inspection</h2>
+    <>
+      <form className="card" onSubmit={save}>
+        <h2>New inspection</h2>
 
-      <fieldset>
-        <legend>1. Pick a sample order</legend>
-        {orders.map((order) => (
-          <button
-            type="button"
-            key={order.id}
-            className="order"
-            aria-pressed={order.id === orderId}
-            onClick={() => setOrderId(order.id)}
+        <label>
+          Voice language
+          <select
+            value={lang}
+            onChange={(event) => {
+              stopListening()
+              setLang(event.target.value)
+            }}
           >
-            <strong>{order.id}</strong> {order.product}
-            <span className="muted">
-              {order.colour} · size {order.size} · {order.sku}
-            </span>
-          </button>
-        ))}
-      </fieldset>
+            <option value="hi-IN">Hindi / Hinglish (hi-IN)</option>
+            <option value="en-IN">English / Hinglish (en-IN)</option>
+          </select>
+        </label>
+        <p className="muted hint">
+          Voice input uses the browser’s speech service. Chrome sends the audio to Google to turn it into text.
+        </p>
 
-      <label>
-        Or type the order ID
-        <input
-          value={orderId}
-          onChange={(event) => setOrderId(event.target.value)}
-          maxLength={40}
-          placeholder="WP-101"
-          autoComplete="off"
+        <fieldset>
+          <legend>1. Pick a sample order</legend>
+          {orders.map((order) => (
+            <button
+              type="button"
+              key={order.id}
+              className="order"
+              aria-pressed={order.id === orderId}
+              onClick={() => setOrderId(order.id)}
+            >
+              <strong>{order.id}</strong> {order.product}
+              <span className="muted">
+                {order.colour} · size {order.size} · {order.sku}
+              </span>
+            </button>
+          ))}
+        </fieldset>
+
+        <label>
+          Or type the order ID
+          <input
+            value={orderId}
+            onChange={(event) => setOrderId(event.target.value)}
+            maxLength={40}
+            placeholder="WP-101"
+            autoComplete="off"
+          />
+        </label>
+        <MicButton lang={lang} label="Say order ID" onText={(heard) => setOrderId(spokenOrderId(heard).slice(0, 40))} />
+
+        <label>
+          2. What do you see?
+          <textarea
+            value={transcript}
+            onChange={(event) => editTranscript(event.target.value)}
+            maxLength={2000}
+            rows={3}
+            placeholder="Item sahi hai, collar pe stain hai"
+          />
+        </label>
+        <MicButton
+          lang={lang}
+          label="Speak inspection"
+          onText={(heard) => setTranscript(`${typed.current} ${heard}`.trim().slice(0, 2000))}
         />
-      </label>
+        <p className="muted hint">Say whether it is the right item, for example “item sahi hai”.</p>
 
-      <label>
-        2. What do you see?
-        <textarea
-          value={transcript}
-          onChange={(event) => setTranscript(event.target.value)}
-          maxLength={2000}
-          rows={3}
-          placeholder="Collar pe stain hai, tag missing hai"
-        />
-      </label>
-
-      <button type="submit" className="primary" disabled={!ready}>
-        {saving ? 'Checking…' : 'Check inspection'}
-      </button>
-
-      <div role="status">
-        {error && <p className="note note-error">{error}</p>}
-        {result && (
-          <>
-            <p className="note">
-              Proposal #{result.id} for {result.order_id}. <strong>Not approved yet.</strong>
-            </p>
-            <Proposal inspection={result} />
-          </>
+        <button type="submit" className="primary" disabled={!ready}>
+          {saving ? 'Checking…' : 'Check inspection'}
+        </button>
+        {error && (
+          <p role="alert" className="note note-error">
+            {error}
+          </p>
         )}
-      </div>
-    </form>
+      </form>
+
+      {result && (
+        <Result
+          key={result.id}
+          inspection={result}
+          lang={lang}
+          onCorrected={(updated) => {
+            setResult(updated)
+            onSaved()
+          }}
+        />
+      )}
+    </>
   )
 }

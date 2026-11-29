@@ -33,6 +33,7 @@ class Inspection(BaseModel):
     proposed_action: Action | None
     source: Source | None
     reason: str | None  # why this action was proposed
+    corrections: list[str]
     status: Status
     video_path: str | None
     created_at: str
@@ -44,3 +45,9 @@ class NewInspection(BaseModel):
 
     order_id: str = Field(min_length=1, max_length=40)
     transcript: str = Field(min_length=1, max_length=2000)
+
+
+class Correction(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    text: str = Field(min_length=1, max_length=500)

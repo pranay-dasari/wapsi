@@ -7,8 +7,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .models import Action, Inspection, ItemMatch, Observation, Order, Source
+from .models import Action, Inspection, Order, Source
 from .orders import SAMPLE_ORDERS
+from .parser import ParseResult
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS orders (
@@ -34,13 +35,27 @@ CREATE TABLE IF NOT EXISTS inspections (
     video_path      TEXT,
     created_at      TEXT NOT NULL,
     decided_at      TEXT,
-    reason          TEXT
+    reason          TEXT,
+    corrections     TEXT NOT NULL DEFAULT '[]',
+    -- Parser state that a later correction builds on. Not returned by the API.
+    doubts          TEXT NOT NULL DEFAULT '[]',
+    unknown_words   TEXT NOT NULL DEFAULT '[]',
+    understood      INTEGER NOT NULL DEFAULT 0
 );
 
 -- The database itself refuses a second approved inspection for one order.
 CREATE UNIQUE INDEX IF NOT EXISTS one_approval_per_order
     ON inspections (order_id) WHERE status = 'approved';
 """
+
+# Columns added after the first schema, for databases made by an earlier step.
+ADDED_COLUMNS = {
+    "reason": "TEXT",
+    "corrections": "TEXT NOT NULL DEFAULT '[]'",
+    "doubts": "TEXT NOT NULL DEFAULT '[]'",
+    "unknown_words": "TEXT NOT NULL DEFAULT '[]'",
+    "understood": "INTEGER NOT NULL DEFAULT 0",
+}
 
 
 def now() -> str:
@@ -66,8 +81,9 @@ class Database:
         with self.connect() as db:
             db.executescript(SCHEMA)
             columns = {row["name"] for row in db.execute("PRAGMA table_info(inspections)")}
-            if "reason" not in columns:  # database made before step 3
-                db.execute("ALTER TABLE inspections ADD COLUMN reason TEXT")
+            for name, kind in ADDED_COLUMNS.items():
+                if name not in columns:
+                    db.execute(f"ALTER TABLE inspections ADD COLUMN {name} {kind}")
             db.executemany(
                 "INSERT OR IGNORE INTO orders (id, product, colour, size, sku) "
                 "VALUES (:id, :product, :colour, :size, :sku)",
@@ -95,37 +111,83 @@ class Database:
             ).fetchone()
         return row["id"] if row else None
 
+    def get_inspection(self, inspection_id: int) -> tuple[Inspection, ParseResult] | None:
+        """The record, plus the reading that a correction builds on."""
+        with self.connect() as db:
+            row = db.execute("SELECT * FROM inspections WHERE id = ?", (inspection_id,)).fetchone()
+        if row is None:
+            return None
+        record = _inspection(row)
+        reading = ParseResult(
+            observations=list(record.observations),
+            item_match=record.item_match or "unsure",
+            doubts=set(json.loads(row["doubts"])),
+            unknown_words=json.loads(row["unknown_words"]),
+            understood=bool(row["understood"]),
+        )
+        return record, reading
+
     def create_proposal(
         self,
         order_id: str,
         transcript: str,
-        observations: list[Observation],
-        item_match: ItemMatch,
-        proposed_action: Action,
+        reading: ParseResult,
+        action: Action,
         reason: str,
         source: Source,
     ) -> Inspection:
+        values = _proposal_values(reading, action, reason) | {
+            "order_id": order_id,
+            "transcript": transcript,
+            "source": source,
+            "status": "proposed",
+            "created_at": now(),
+        }
+        columns = ", ".join(values)
+        marks = ", ".join(f":{name}" for name in values)
         with self.connect() as db:
-            cursor = db.execute(
-                "INSERT INTO inspections (order_id, transcript, observations, item_match, "
-                "proposed_action, reason, source, status, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 'proposed', ?)",
-                (
-                    order_id,
-                    transcript,
-                    json.dumps([item.model_dump() for item in observations]),
-                    item_match,
-                    proposed_action,
-                    reason,
-                    source,
-                    now(),
-                ),
-            )
+            cursor = db.execute(f"INSERT INTO inspections ({columns}) VALUES ({marks})", values)
             row = db.execute("SELECT * FROM inspections WHERE id = ?", (cursor.lastrowid,)).fetchone()
         return _inspection(row)
+
+    def update_proposal(
+        self,
+        inspection_id: int,
+        reading: ParseResult,
+        action: Action,
+        reason: str,
+        corrections: list[str],
+    ) -> Inspection | None:
+        """Change a proposal. Returns None if it is no longer open for changes."""
+        values = _proposal_values(reading, action, reason) | {
+            "corrections": json.dumps(corrections, ensure_ascii=False)
+        }
+        assignments = ", ".join(f"{name} = :{name}" for name in values)
+        with self.connect() as db:
+            cursor = db.execute(
+                f"UPDATE inspections SET {assignments} WHERE id = :id AND status = 'proposed'",
+                values | {"id": inspection_id},
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = db.execute("SELECT * FROM inspections WHERE id = ?", (inspection_id,)).fetchone()
+        return _inspection(row)
+
+
+def _proposal_values(reading: ParseResult, action: Action, reason: str) -> dict:
+    return {
+        "observations": json.dumps([item.model_dump() for item in reading.observations]),
+        "item_match": reading.item_match,
+        "proposed_action": action,
+        "reason": reason,
+        "doubts": json.dumps(sorted(reading.doubts)),
+        "unknown_words": json.dumps(reading.unknown_words, ensure_ascii=False),
+        "understood": int(reading.understood),
+    }
 
 
 def _inspection(row: sqlite3.Row) -> Inspection:
     data = dict(row)
     data["observations"] = json.loads(data["observations"])
+    data["corrections"] = json.loads(data["corrections"])
     return Inspection(**data)

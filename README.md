@@ -18,14 +18,23 @@ WAPSI_PORT=8010 docker compose up --build
 
 ## Status
 
-Step 3 of 7.
+Step 4 of 7.
 
 - Five made-up sample orders, stored in SQLite. No shop or OMS is connected.
-- A typed inspection (Hinglish, Hindi or English) is read by a **keyword parser, not AI**,
-  and gets a proposed action. Nothing is final.
-- Not built yet: voice, video, correction, model, approval.
+- Speak or type the order ID, the inspection and corrections (Hindi, Hinglish, English).
+  The proposal is read back aloud.
+- Words are read by a **keyword parser, not AI**. Nothing is final.
+- Not built yet: video, model, approval.
 
 Records are kept in a Docker volume. `docker compose down -v` erases them.
+
+## Voice
+
+Use Chrome. Voice input is the browser's Web Speech API: Chrome sends the audio to
+Google to turn it into text. WAPSI itself receives only the text. Voice needs the
+internet and a microphone, and works only on `localhost` or HTTPS. Without it, type,
+or use any dictation tool that types into the text boxes. Read-back uses the voices
+installed on your computer.
 
 ## How the action is chosen
 

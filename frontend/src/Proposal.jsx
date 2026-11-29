@@ -1,20 +1,4 @@
-const OBSERVATIONS = {
-  stain: 'Stain',
-  tear: 'Tear',
-  missing_tag: 'Missing tag',
-  wrong_item: 'Wrong item',
-  wrong_colour: 'Wrong colour',
-  loose_thread: 'Loose thread',
-  other_damage: 'Other problem',
-}
-
-const ITEM_MATCH = { yes: 'Yes', no: 'No', unsure: 'Unsure' }
-
-const ACTIONS = {
-  restock: 'Restock',
-  claim_draft: 'Claim draft',
-  manual_review: 'Manual review',
-}
+import { ACTIONS, ITEM_MATCH, OBSERVATIONS } from './labels.js'
 
 const SOURCES = {
   rules: 'Read by keyword rules, not AI',

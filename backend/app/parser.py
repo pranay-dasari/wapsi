@@ -22,6 +22,10 @@ def _words(text: str) -> frozenset[str]:
     return frozenset(_clean(text).split())
 
 
+def _more(base: frozenset[str], text: str) -> frozenset[str]:
+    return base | _words(text)
+
+
 LEXICON = {
     "stain": _words("stain stains stained daag dag daagh dhabba dhabbe nishan nishaan mark marks spot spots दाग धब्बा धब्बे निशान"),
     "tear": _words("tear tears torn rip ripped hole holes phata phati phate phat fata fati fate ched chhed फटा फटी फटे फट छेद"),
@@ -37,6 +41,23 @@ LEXICON = {
     "bad_match": _words("wrong galat alag different another dusra doosra dusri doosri mismatch badal badla गलत अलग दूसरा दूसरी"),
     "good_condition": _words("theek thik thik-thak ok okay fine good clean saaf saf achha accha acha ठीक साफ अच्छा"),
 }
+
+# English words as Chrome tends to write them when the language is set to Hindi.
+for _kind, _spellings in {
+    "stain": "स्टेन स्टेंस मार्क स्पॉट",
+    "tear": "टोर्न टियर होल",
+    "loose_thread": "थ्रेड",
+    "other_damage": "डिफेक्ट प्रॉब्लम इश्यू डैमेज्ड ब्रोकन",
+    "missing": "रिमूव",
+    "good_match": "करेक्ट सेम राइट मैचिंग",
+    "bad_match": "रॉन्ग रोंग डिफरेंट",
+    "good_condition": "ओके फाइन क्लीन गुड",
+}.items():
+    LEXICON[_kind] = _more(LEXICON[_kind], _spellings)
+
+# Words that deny "any problem at all" when negated, not one particular defect.
+ANY_PROBLEM = _words("damage defect defects problem issue issues डैमेज डिफेक्ट प्रॉब्लम इश्यू")
+EVERYTHING = _words("sab all everything सब ऑल")
 
 ITEM_NOUNS = _words(
     "item product saman samaan maal piece cheez order kurta shirt dress anarkali jacket palazzo set "
@@ -65,7 +86,7 @@ LOCATIONS = {
 }
 
 # "nahi" usually follows the thing it denies; "no" usually comes before it.
-NEGATION_BEFORE = _words("no not without bina never बिना")
+NEGATION_BEFORE = _words("no not without bina never बिना नो नॉट विदाउट")
 NEGATION_AFTER = _words("nahi nahin nahee nhi nai नहीं नही")
 JOINERS = _words("or ya nor या")
 
@@ -77,18 +98,18 @@ FILLER = _words(
     "wapas right aur and but lekin magar dekha dekho bas sirf only thoda bahut one i see can "
     "है हैं था थी हो हुआ हुई रहा रही पर पे में का की के को से तो भी ही एक कोई कुछ ये यह वो वह इस सब बिलकुल बिल्कुल "
     "पूरा जी हाँ हां आया आई आए मिला मिली लगा लगी करता कर वाला वाली और लेकिन मगर बस सिर्फ थोड़ा"
-) | JOINERS
+) | JOINERS | _words("इज द ए ऑर्डर पीस साइड एंड बट")
 
 UNSURE_PHRASES = [
     tuple(_clean(phrase).split())
     for phrase in (
         "shayad", "maybe", "may be", "perhaps", "unsure", "not sure", "pata nahi", "pata nahin",
         "pata nhi", "lagta hai shayad", "ho sakta", "i think", "confirm nahi", "confused",
-        "शायद", "पता नहीं", "पता नही", "हो सकता",
+        "शायद", "पता नहीं", "पता नही", "हो सकता", "नॉट श्योर", "मे बी",
     )
 ]
 
-CLAUSE_BREAK = re.compile(r"[,.;:!?।॥\n]+|(?<!\S)(?:aur|and|but|lekin|magar|और|लेकिन|मगर)(?!\S)")
+CLAUSE_BREAK = re.compile(r"[,.;:!?।॥\n]+|(?<!\S)(?:aur|and|but|lekin|magar|और|लेकिन|मगर|एंड|बट)(?!\S)")
 TOKEN = re.compile(r"[a-z0-9]+|[ऀ-ॣ०-ॿ]+")
 
 DEFECT_KINDS = ("stain", "tear", "loose_thread", "other_damage")
@@ -98,9 +119,16 @@ DEFECT_KINDS = ("stain", "tear", "loose_thread", "other_damage")
 class ParseResult:
     observations: list[Observation] = field(default_factory=list)
     item_match: ItemMatch = "unsure"
-    uncertain: bool = False  # the speaker said they were not sure
+    # What the speaker was unsure about: observation types, "item" or "general".
+    doubts: set[str] = field(default_factory=set)
     unknown_words: list[str] = field(default_factory=list)
     understood: bool = False  # at least one known statement was found
+    denied: set[str] = field(default_factory=set)  # said not to be there
+    all_clear: bool = False  # "no defect at all" or "everything is fine"
+
+    @property
+    def uncertain(self) -> bool:
+        return bool(self.doubts)
 
 
 def parse(transcript: str) -> ParseResult:
@@ -113,7 +141,7 @@ def parse(transcript: str) -> ParseResult:
             continue
         if _sounds_unsure(tokens):
             # Nothing in a doubtful clause is recorded as seen.
-            result.uncertain = True
+            result.doubts |= _topics(tokens)
             continue
         _parse_clause(tokens, result, matches)
 
@@ -139,10 +167,23 @@ def _kind_of(token: str) -> str | None:
     return next((kind for kind, words in LEXICON.items() if token in words), None)
 
 
+def _topics(tokens: list[str]) -> set[str]:
+    """What a doubtful clause was about, so a later correction can settle it."""
+    kinds = {_kind_of(token) for token in tokens}
+    topics = kinds & set(DEFECT_KINDS)
+    if kinds & {"tag", "missing"}:
+        topics.add("missing_tag")
+    if kinds & {"good_match", "bad_match"}:
+        topics.add("item")
+    return topics or {"general"}
+
+
 def _is_direction(tokens: list[str], index: int) -> bool:
     """'right sleeve' and 'right side' are places, not a verdict on the item."""
     following = tokens[index + 1 : index + 2]
-    return tokens[index] == "right" and bool(following) and (following[0] == "side" or following[0] in LOCATIONS)
+    if tokens[index] not in ("right", "राइट") or not following:
+        return False
+    return following[0] in ("side", "साइड") or following[0] in LOCATIONS
 
 
 def _negated(tokens: list[str], targets: dict[int, str]) -> set[int]:
@@ -187,6 +228,21 @@ def _parse_clause(tokens: list[str], result: ParseResult, matches: set[str]) -> 
     nouns = [i for i, token in enumerate(tokens) if token in ITEM_NOUNS | COLOUR_NOUNS | SIZE_NOUNS]
     has_missing_word = "missing" in targets.values()
     has_tag = "tag" in targets.values()
+    known = FILLER | NEGATION_BEFORE | NEGATION_AFTER | ITEM_NOUNS | COLOUR_NOUNS | SIZE_NOUNS
+    unknown = [
+        token
+        for index, token in enumerate(tokens)
+        if index not in targets and token not in known and token not in LOCATIONS and not token.isdigit()
+    ]
+
+    everything = [i for i, token in enumerate(tokens) if token in EVERYTHING]
+    says_all_fine = any(
+        kind in ("good_condition", "good_match") and i not in negated and _nearest(i, everything, reach=2) is not None
+        for i, kind in targets.items()
+    )
+    denies_any_problem = not places and any(tokens[i] in ANY_PROBLEM for i in negated)
+    if says_all_fine or denies_any_problem:
+        result.all_clear = result.understood = True
 
     def observe(kind: str, index: int) -> None:
         place = _nearest(index, places, reach=6)
@@ -198,17 +254,24 @@ def _parse_clause(tokens: list[str], result: ParseResult, matches: set[str]) -> 
         denied = index in negated
         if kind in DEFECT_KINDS:
             result.understood = True
-            if not denied:
+            if denied:
+                result.denied.add(kind)
+            else:
                 observe(kind, index)
         elif kind == "tag":
             result.understood = True
             # "tag nahi hai" / "no tag" means missing. "tag missing" is handled below.
             if denied and not has_missing_word:
                 observe("missing_tag", index)
+            elif not has_missing_word and not unknown and not set(DEFECT_KINDS) & set(targets.values()):
+                result.denied.add("missing_tag")  # "tag hai"
         elif kind == "missing":
             result.understood = True
-            if not denied:
-                observe("missing_tag" if has_tag else "other_damage", index)
+            absent = "missing_tag" if has_tag else "other_damage"
+            if denied:
+                result.denied.add(absent)
+            else:
+                observe(absent, index)
         elif kind == "good_condition":
             result.understood = True
             if denied:
@@ -225,6 +288,8 @@ def _parse_clause(tokens: list[str], result: ParseResult, matches: set[str]) -> 
             result.understood = True
             good = (kind == "good_match") != denied
             word = tokens[noun]
+            if good:
+                result.denied.add("wrong_colour" if word in COLOUR_NOUNS else "wrong_item")
             if word in COLOUR_NOUNS:
                 if not good:
                     observe("wrong_colour", index)
@@ -240,8 +305,6 @@ def _parse_clause(tokens: list[str], result: ParseResult, matches: set[str]) -> 
                     if not COLOUR_NOUNS & set(tokens):
                         observe("wrong_item", index)
 
-    known = FILLER | NEGATION_BEFORE | NEGATION_AFTER | ITEM_NOUNS | COLOUR_NOUNS | SIZE_NOUNS
-    for index, token in enumerate(tokens):
-        if index not in targets and token not in known and token not in LOCATIONS and not token.isdigit():
-            if token not in result.unknown_words:
-                result.unknown_words.append(token)
+    for token in unknown:
+        if token not in result.unknown_words:
+            result.unknown_words.append(token)

@@ -18,9 +18,14 @@ export const getHealth = () => request('/api/health')
 export const getOrders = () => request('/api/orders')
 export const getInspections = () => request('/api/inspections')
 
-export const createInspection = (orderId, transcript) =>
-  request('/api/inspections', {
+const post = (path, body) =>
+  request(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ order_id: orderId, transcript }),
+    body: JSON.stringify(body),
   })
+
+export const createInspection = (orderId, transcript) =>
+  post('/api/inspections', { order_id: orderId, transcript })
+
+export const correctInspection = (id, text) => post(`/api/inspections/${id}/correct`, { text })
