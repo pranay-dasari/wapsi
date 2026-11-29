@@ -1,0 +1,23 @@
+async function request(path, options) {
+  let response
+  try {
+    response = await fetch(path, options)
+  } catch {
+    throw new Error('Cannot reach the server.')
+  }
+  if (!response.ok) {
+    throw new Error(`The server refused the request (HTTP ${response.status}).`)
+  }
+  return response.json()
+}
+
+export const getHealth = () => request('/api/health')
+export const getOrders = () => request('/api/orders')
+export const getInspections = () => request('/api/inspections')
+
+export const createInspection = (orderId, transcript) =>
+  request('/api/inspections', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_id: orderId, transcript }),
+  })

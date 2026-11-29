@@ -18,8 +18,13 @@ WAPSI_PORT=8010 docker compose up --build
 
 ## Status
 
-Step 1 of 7: skeleton only. The screen shows whether a model key is set. No orders,
-voice, video, analysis or approval yet.
+Step 2 of 7.
+
+- Five made-up sample orders, stored in SQLite. No shop or OMS is connected.
+- A typed inspection can be saved as a **draft** and appears in the history list.
+- Not built yet: analysis, voice, video, correction, approval.
+
+Records are kept in a Docker volume. `docker compose down -v` erases them.
 
 ## Tests
 

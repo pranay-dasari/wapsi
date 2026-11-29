@@ -1,29 +1,11 @@
-import { useEffect, useState } from 'react'
-
-function useHealth() {
-  const [health, setHealth] = useState({ state: 'loading' })
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then((body) => setHealth({ state: 'ready', keySet: body.key_set }))
-      .catch(() => setHealth({ state: 'error' }))
-  }, [])
-
-  return health
-}
+import { useCallback, useEffect, useState } from 'react'
+import { getHealth, getInspections, getOrders } from './api.js'
+import History from './History.jsx'
+import NewInspection from './NewInspection.jsx'
 
 function StatusBanner({ health }) {
-  if (health.state === 'loading') {
-    return <p className="banner">Checking server…</p>
-  }
-  if (health.state === 'error') {
-    return <p className="banner banner-error">Cannot reach the server. Reload to try again.</p>
-  }
-  if (!health.keySet) {
+  if (!health) return <p className="banner">Checking server…</p>
+  if (!health.key_set) {
     return (
       <p className="banner banner-warn">
         <strong>Key not set.</strong> Speech will be read by simple keyword rules, not by AI.
@@ -34,7 +16,26 @@ function StatusBanner({ health }) {
 }
 
 export default function App() {
-  const health = useHealth()
+  const [health, setHealth] = useState(null)
+  const [orders, setOrders] = useState([])
+  const [inspections, setInspections] = useState([])
+  const [error, setError] = useState(null)
+
+  const loadHistory = useCallback(() => {
+    getInspections()
+      .then(setInspections)
+      .catch((problem) => setError(problem.message))
+  }, [])
+
+  useEffect(() => {
+    Promise.all([getHealth(), getOrders()])
+      .then(([healthBody, orderList]) => {
+        setHealth(healthBody)
+        setOrders(orderList)
+      })
+      .catch((problem) => setError(problem.message))
+    loadHistory()
+  }, [loadHistory])
 
   return (
     <main>
@@ -42,11 +43,13 @@ export default function App() {
         <h1>WAPSI</h1>
         <p>Returns inspection by voice</p>
       </header>
-      <StatusBanner health={health} />
-      <section className="card">
-        <h2>New inspection</h2>
-        <p className="muted">Not built yet. Sample orders arrive in the next step.</p>
-      </section>
+      {error ? (
+        <p className="banner banner-error">{error} Reload to try again.</p>
+      ) : (
+        <StatusBanner health={health} />
+      )}
+      <NewInspection orders={orders} onSaved={loadHistory} />
+      <History orders={orders} inspections={inspections} />
     </main>
   )
 }
