@@ -1,26 +1,29 @@
 import { useState } from 'react'
 import { createInspection } from './api.js'
+import Proposal from './Proposal.jsx'
 
 export default function NewInspection({ orders, onSaved }) {
   const [orderId, setOrderId] = useState('')
   const [transcript, setTranscript] = useState('')
   const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState(null)
+  const [error, setError] = useState(null)
+  const [result, setResult] = useState(null)
 
   const ready = orderId.trim() !== '' && transcript.trim() !== '' && !saving
 
   async function save(event) {
     event.preventDefault()
     setSaving(true)
-    setMessage(null)
+    setError(null)
+    setResult(null)
     try {
       const saved = await createInspection(orderId, transcript)
       setTranscript('')
       setOrderId('')
-      setMessage({ text: `Draft #${saved.id} saved for ${saved.order_id}. Not final.` })
+      setResult(saved)
       onSaved()
-    } catch (error) {
-      setMessage({ text: error.message, isError: true })
+    } catch (problem) {
+      setError(problem.message)
     } finally {
       setSaving(false)
     }
@@ -71,14 +74,20 @@ export default function NewInspection({ orders, onSaved }) {
       </label>
 
       <button type="submit" className="primary" disabled={!ready}>
-        {saving ? 'Saving…' : 'Save draft'}
+        {saving ? 'Checking…' : 'Check inspection'}
       </button>
 
-      {message && (
-        <p role="status" className={message.isError ? 'note note-error' : 'note'}>
-          {message.text}
-        </p>
-      )}
+      <div role="status">
+        {error && <p className="note note-error">{error}</p>}
+        {result && (
+          <>
+            <p className="note">
+              Proposal #{result.id} for {result.order_id}. <strong>Not approved yet.</strong>
+            </p>
+            <Proposal inspection={result} />
+          </>
+        )}
+      </div>
     </form>
   )
 }

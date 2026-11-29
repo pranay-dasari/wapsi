@@ -29,17 +29,13 @@ def test_five_sample_orders(client):
     assert set(orders[0]) == {"id", "product", "colour", "size", "sku"}
 
 
-def test_new_inspection_is_only_a_draft(client):
+def test_new_inspection_is_only_a_proposal(client):
     response = save(client)
     assert response.status_code == 201
     body = response.json()
-    assert body["status"] == "draft"
-    # Nothing has analysed it, so nothing may look like a result.
-    assert body["item_match"] is None
-    assert body["proposed_action"] is None
-    assert body["source"] is None
+    assert body["status"] == "proposed"
+    assert body["source"] == "rules"  # never presented as AI
     assert body["decided_at"] is None
-    assert body["observations"] == []
 
 
 def test_history_is_newest_first(client):

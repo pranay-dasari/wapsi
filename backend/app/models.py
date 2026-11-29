@@ -28,10 +28,11 @@ class Inspection(BaseModel):
     order_id: str
     transcript: str
     observations: list[Observation]
-    # These three stay empty until the transcript has been analysed.
+    # These stay empty until the transcript has been analysed.
     item_match: ItemMatch | None
     proposed_action: Action | None
     source: Source | None
+    reason: str | None  # why this action was proposed
     status: Status
     video_path: str | None
     created_at: str

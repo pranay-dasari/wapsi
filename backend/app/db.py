@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .models import Inspection, Order
+from .models import Action, Inspection, ItemMatch, Observation, Order, Source
 from .orders import SAMPLE_ORDERS
 
 SCHEMA = """
@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS inspections (
                     CHECK (status IN ('draft', 'proposed', 'approved', 'rejected')),
     video_path      TEXT,
     created_at      TEXT NOT NULL,
-    decided_at      TEXT
+    decided_at      TEXT,
+    reason          TEXT
 );
 
 -- The database itself refuses a second approved inspection for one order.
@@ -64,6 +65,9 @@ class Database:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.executescript(SCHEMA)
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(inspections)")}
+            if "reason" not in columns:  # database made before step 3
+                db.execute("ALTER TABLE inspections ADD COLUMN reason TEXT")
             db.executemany(
                 "INSERT OR IGNORE INTO orders (id, product, colour, size, sku) "
                 "VALUES (:id, :product, :colour, :size, :sku)",
@@ -80,11 +84,42 @@ class Database:
             rows = db.execute("SELECT * FROM inspections ORDER BY id DESC").fetchall()
         return [_inspection(row) for row in rows]
 
-    def create_draft(self, order_id: str, transcript: str) -> Inspection:
+    def has_order(self, order_id: str) -> bool:
+        with self.connect() as db:
+            return db.execute("SELECT 1 FROM orders WHERE id = ?", (order_id,)).fetchone() is not None
+
+    def approved_inspection_id(self, order_id: str) -> int | None:
+        with self.connect() as db:
+            row = db.execute(
+                "SELECT id FROM inspections WHERE order_id = ? AND status = 'approved'", (order_id,)
+            ).fetchone()
+        return row["id"] if row else None
+
+    def create_proposal(
+        self,
+        order_id: str,
+        transcript: str,
+        observations: list[Observation],
+        item_match: ItemMatch,
+        proposed_action: Action,
+        reason: str,
+        source: Source,
+    ) -> Inspection:
         with self.connect() as db:
             cursor = db.execute(
-                "INSERT INTO inspections (order_id, transcript, created_at) VALUES (?, ?, ?)",
-                (order_id, transcript, now()),
+                "INSERT INTO inspections (order_id, transcript, observations, item_match, "
+                "proposed_action, reason, source, status, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 'proposed', ?)",
+                (
+                    order_id,
+                    transcript,
+                    json.dumps([item.model_dump() for item in observations]),
+                    item_match,
+                    proposed_action,
+                    reason,
+                    source,
+                    now(),
+                ),
             )
             row = db.execute("SELECT * FROM inspections WHERE id = ?", (cursor.lastrowid,)).fetchone()
         return _inspection(row)

@@ -6,7 +6,10 @@ async function request(path, options) {
     throw new Error('Cannot reach the server.')
   }
   if (!response.ok) {
-    throw new Error(`The server refused the request (HTTP ${response.status}).`)
+    const body = await response.json().catch(() => null)
+    // Our own refusals carry a sentence; validation errors carry a list.
+    const detail = typeof body?.detail === 'string' ? body.detail : null
+    throw new Error(detail ?? `The server refused the request (HTTP ${response.status}).`)
   }
   return response.json()
 }

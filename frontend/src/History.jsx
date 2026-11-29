@@ -1,6 +1,8 @@
+import Proposal from './Proposal.jsx'
+
 const STATUS_LABELS = {
   draft: 'Draft, not analysed',
-  proposed: 'Proposed, waiting for approval',
+  proposed: 'Proposed, not approved',
   approved: 'Approved',
   rejected: 'Rejected',
 }
@@ -23,6 +25,7 @@ export default function History({ orders, inspections }) {
             </div>
             <span className="muted">{products.get(item.order_id) ?? 'Unknown order'}</span>
             <p>{item.transcript}</p>
+            <Proposal inspection={item} />
             <time className="muted" dateTime={item.created_at}>
               {new Date(item.created_at).toLocaleString('en-IN')}
             </time>

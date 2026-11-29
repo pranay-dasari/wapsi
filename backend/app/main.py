@@ -2,7 +2,7 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -10,6 +10,8 @@ from .config import Settings, load_settings
 from .db import Database
 from .models import Inspection, NewInspection, Order
 from .orders import normalise_order_id
+from .parser import parse
+from .rules import decide
 
 
 class Health(BaseModel):
@@ -43,8 +45,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/inspections", status_code=201)
     def new_inspection(body: NewInspection) -> Inspection:
-        # Saved as a draft: analysis and approval are separate, later states.
-        return db.create_draft(normalise_order_id(body.order_id), body.transcript)
+        order_id = normalise_order_id(body.order_id)
+        approved = db.approved_inspection_id(order_id)
+        if approved is not None:
+            raise HTTPException(
+                409, f"Order {order_id} already has an approved inspection (#{approved})."
+            )
+        reading = parse(body.transcript)
+        decision = decide(reading, order_known=db.has_order(order_id))
+        # A proposal only. Nothing is final until a person approves it.
+        return db.create_proposal(
+            order_id,
+            body.transcript,
+            reading.observations,
+            reading.item_match,
+            decision.action,
+            decision.reason,
+            source="rules",
+        )
 
     # Mounted last so that /api routes take priority.
     if settings.static_dir.is_dir():
