@@ -13,8 +13,9 @@ const PROBLEMS = {
 // Only one microphone listens at a time.
 let activeRecognition = null
 
-// Calls onText with everything heard since the button was tapped.
-export default function MicButton({ lang, onText, label }) {
+// Calls onText with the speech heard since the button was tapped, added after `value`
+// (the box's text at that moment), so a second tap does not wipe the first.
+export default function MicButton({ lang, onText, label, value = '' }) {
   const [listening, setListening] = useState(false)
   const [interim, setInterim] = useState('')
   const [problem, setProblem] = useState(null)
@@ -31,6 +32,7 @@ export default function MicButton({ lang, onText, label }) {
     stopSpeaking() // so the app does not hear itself
     setProblem(null)
 
+    const before = value
     const Recognition = recognitionClass()
     const recognition = new Recognition()
     recognition.lang = lang
@@ -43,7 +45,7 @@ export default function MicButton({ lang, onText, label }) {
         if (result.isFinal) final += `${result[0].transcript} `
         else pending += result[0].transcript
       }
-      if (final.trim()) onText(final.trim())
+      if (final.trim()) onText(`${before} ${final}`.trim())
       setInterim(pending)
     }
     recognition.onerror = (event) => {

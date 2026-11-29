@@ -12,8 +12,6 @@ export default function Result({ inspection, lang, approvedId, onChanged, onStal
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
-  // What was typed before the mic was tapped, so speech is added after it.
-  const typed = useRef('')
   const card = useRef(null)
   const open = inspection.status === 'proposed'
 
@@ -31,7 +29,6 @@ export default function Result({ inspection, lang, approvedId, onChanged, onStal
     try {
       const updated = await correctInspection(inspection.id, text)
       setText('')
-      typed.current = ''
       onChanged(updated)
       speak(readBack(updated, lang), lang)
     } catch (problem) {
@@ -76,10 +73,7 @@ export default function Result({ inspection, lang, approvedId, onChanged, onStal
               Something wrong? Correct it
               <input
                 value={text}
-                onChange={(event) => {
-                  setText(event.target.value)
-                  typed.current = event.target.value
-                }}
+                onChange={(event) => setText(event.target.value)}
                 maxLength={500}
                 placeholder="Stain nahi, dhaaga nikla hai"
                 autoComplete="off"
@@ -88,7 +82,8 @@ export default function Result({ inspection, lang, approvedId, onChanged, onStal
             <MicButton
               lang={lang}
               label="Speak correction"
-              onText={(heard) => setText(`${typed.current} ${heard}`.trim().slice(0, 500))}
+              value={text}
+              onText={(spoken) => setText(spoken.slice(0, 500))}
             />
             <button type="submit" className="primary" disabled={!text.trim() || sending}>
               {sending ? 'Applying…' : 'Apply correction'}

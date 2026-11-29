@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { createInspection } from './api.js'
 import { readBack } from './labels.js'
 import MicButton, { stopListening } from './MicButton.jsx'
@@ -15,19 +15,12 @@ export default function NewInspection({ orders, inspections, approved, onChanged
   const [resultId, setResultId] = useState(null)
   const [video, setVideo] = useState(null)
   const [recording, setRecording] = useState(false)
-  // What was typed before the mic was tapped, so speech is added after it.
-  const typed = useRef('')
 
   const result = inspections.find((item) => item.id === resultId)
   const chosen = orderId.trim().toUpperCase().replace(/^WP[\s-]*(?=\d)/, 'WP-')
   const alreadyApproved = approved.get(chosen)
   const ready =
     orderId.trim() !== '' && transcript.trim() !== '' && !saving && !recording && alreadyApproved === undefined
-
-  function editTranscript(value) {
-    setTranscript(value)
-    typed.current = value
-  }
 
   async function save(event) {
     event.preventDefault()
@@ -37,7 +30,7 @@ export default function NewInspection({ orders, inspections, approved, onChanged
     setResultId(null)
     try {
       const saved = await createInspection(orderId, transcript, video)
-      editTranscript('')
+      setTranscript('')
       setOrderId('')
       setVideo(null)
       onChanged(saved)
@@ -114,7 +107,7 @@ export default function NewInspection({ orders, inspections, approved, onChanged
           2. What do you see?
           <textarea
             value={transcript}
-            onChange={(event) => editTranscript(event.target.value)}
+            onChange={(event) => setTranscript(event.target.value)}
             maxLength={2000}
             rows={3}
             placeholder="Item sahi hai, collar pe stain hai"
@@ -123,7 +116,8 @@ export default function NewInspection({ orders, inspections, approved, onChanged
         <MicButton
           lang={lang}
           label="Speak inspection"
-          onText={(heard) => setTranscript(`${typed.current} ${heard}`.trim().slice(0, 2000))}
+          value={transcript}
+          onText={(text) => setTranscript(text.slice(0, 2000))}
         />
         <p className="muted hint">Say whether it is the right item, for example “item sahi hai”.</p>
 
