@@ -1,0 +1,69 @@
+:root {
+  --bg: #f6f4f0;
+  --card: #ffffff;
+  --ink: #1f1d1a;
+  --muted: #6b655c;
+  --line: #e2ddd4;
+  --accent: #8a2f5b;
+  --warn-bg: #fff3d6;
+  --warn-line: #e4b64c;
+  --error-bg: #fde4e2;
+  --error-line: #d9685f;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header h1 {
+  margin: 0;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+
+header p {
+  margin: 0.25rem 0 1rem;
+  color: var(--muted);
+}
+
+.banner,
+.card {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--card);
+  padding: 0.85rem 1rem;
+  margin: 0 0 0.85rem;
+}
+
+.banner-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+}
+
+.banner-error {
+  background: var(--error-bg);
+  border-color: var(--error-line);
+}
+
+.card h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
