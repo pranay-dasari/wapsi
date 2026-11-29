@@ -1,3 +1,4 @@
+import Decision from './Decision.jsx'
 import Proposal from './Proposal.jsx'
 import { SavedVideo } from './VideoEvidence.jsx'
 
@@ -8,13 +9,14 @@ const STATUS_LABELS = {
   rejected: 'Rejected',
 }
 
-export default function History({ orders, inspections }) {
+export default function History({ orders, loaded, inspections, approved, onChanged, onStale }) {
   const products = new Map(orders.map((order) => [order.id, order.product]))
 
   return (
     <section className="card">
       <h2>History</h2>
-      {inspections.length === 0 && <p className="muted">No inspections yet.</p>}
+      {!loaded && <p className="muted">Loading…</p>}
+      {loaded && inspections.length === 0 && <p className="muted">No inspections yet.</p>}
       <ul className="history">
         {inspections.map((item) => (
           <li key={item.id}>
@@ -33,6 +35,12 @@ export default function History({ orders, inspections }) {
             ))}
             <Proposal inspection={item} />
             <SavedVideo inspection={item} />
+            <Decision
+              inspection={item}
+              approvedId={approved.get(item.order_id)}
+              onChanged={onChanged}
+              onStale={onStale}
+            />
             <time className="muted" dateTime={item.created_at}>
               {new Date(item.created_at).toLocaleString('en-IN')}
             </time>

@@ -40,6 +40,10 @@ class Inspection(BaseModel):
     decided_at: str | None
 
 
+class DecisionRequest(BaseModel):
+    decision: Literal["approve", "reject"]
+
+
 class Correction(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 

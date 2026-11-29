@@ -34,4 +34,6 @@ export function createInspection(orderId, transcript, video) {
   return request('/api/inspections', { method: 'POST', body: form })
 }
 
+export const decideInspection = (id, decision) => post(`/api/inspections/${id}/decision`, { decision })
+
 export const correctInspection = (id, text) => post(`/api/inspections/${id}/correct`, { text })

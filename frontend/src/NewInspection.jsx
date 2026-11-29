@@ -6,19 +6,23 @@ import Result from './Result.jsx'
 import { speak, spokenOrderId } from './speech.js'
 import VideoEvidence from './VideoEvidence.jsx'
 
-export default function NewInspection({ orders, onSaved }) {
+export default function NewInspection({ orders, inspections, approved, onChanged, onStale }) {
   const [lang, setLang] = useState('hi-IN')
   const [orderId, setOrderId] = useState('')
   const [transcript, setTranscript] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
-  const [result, setResult] = useState(null)
+  const [resultId, setResultId] = useState(null)
   const [video, setVideo] = useState(null)
   const [recording, setRecording] = useState(false)
   // What was typed before the mic was tapped, so speech is added after it.
   const typed = useRef('')
 
-  const ready = orderId.trim() !== '' && transcript.trim() !== '' && !saving && !recording
+  const result = inspections.find((item) => item.id === resultId)
+  const chosen = orderId.trim().toUpperCase().replace(/^WP[\s-]*(?=\d)/, 'WP-')
+  const alreadyApproved = approved.get(chosen)
+  const ready =
+    orderId.trim() !== '' && transcript.trim() !== '' && !saving && !recording && alreadyApproved === undefined
 
   function editTranscript(value) {
     setTranscript(value)
@@ -30,17 +34,18 @@ export default function NewInspection({ orders, onSaved }) {
     stopListening()
     setSaving(true)
     setError(null)
-    setResult(null)
+    setResultId(null)
     try {
       const saved = await createInspection(orderId, transcript, video)
       editTranscript('')
       setOrderId('')
       setVideo(null)
-      setResult(saved)
+      onChanged(saved)
+      setResultId(saved.id)
       speak(readBack(saved, lang), lang)
-      onSaved()
     } catch (problem) {
       setError(problem.message)
+      onStale()
     } finally {
       setSaving(false)
     }
@@ -75,12 +80,13 @@ export default function NewInspection({ orders, onSaved }) {
               type="button"
               key={order.id}
               className="order"
-              aria-pressed={order.id === orderId}
+              aria-pressed={order.id === chosen}
               onClick={() => setOrderId(order.id)}
             >
               <strong>{order.id}</strong> {order.product}
               <span className="muted">
                 {order.colour} · size {order.size} · {order.sku}
+                {approved.has(order.id) && ' · ✓ already approved'}
               </span>
             </button>
           ))}
@@ -97,6 +103,12 @@ export default function NewInspection({ orders, onSaved }) {
           />
         </label>
         <MicButton lang={lang} label="Say order ID" onText={(heard) => setOrderId(spokenOrderId(heard).slice(0, 40))} />
+
+        {alreadyApproved !== undefined && (
+          <p role="alert" className="outcome outcome-warn">
+            {chosen} already has an approved inspection (#{alreadyApproved}). A second one is blocked.
+          </p>
+        )}
 
         <label>
           2. What do you see?
@@ -133,10 +145,9 @@ export default function NewInspection({ orders, onSaved }) {
           key={result.id}
           inspection={result}
           lang={lang}
-          onCorrected={(updated) => {
-            setResult(updated)
-            onSaved()
-          }}
+          approvedId={approved.get(result.order_id)}
+          onChanged={onChanged}
+          onStale={onStale}
         />
       )}
     </>

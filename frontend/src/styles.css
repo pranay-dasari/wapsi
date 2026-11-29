@@ -324,3 +324,54 @@ label.file input {
 figure {
   margin: 0.5rem 0;
 }
+
+.status-approved,
+.outcome-approved {
+  background: #e3f4e4;
+  border-color: #5a9e63;
+}
+
+.status-rejected,
+.outcome-rejected {
+  background: var(--error-bg);
+  border-color: var(--error-line);
+}
+
+.outcome {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  margin: 0.5rem 0;
+  font-size: 0.95rem;
+}
+
+.history p.outcome {
+  font-size: 0.9rem;
+}
+
+.outcome-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+}
+
+.decision {
+  margin-top: 0.75rem;
+}
+
+.buttons button.approve {
+  flex: 2;
+  background: #2f6b39;
+  border-color: #2f6b39;
+  color: #fff;
+  font-weight: 600;
+}
+
+.buttons button.reject {
+  border-color: var(--error-line);
+  color: #a3231a;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

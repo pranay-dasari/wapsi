@@ -10,8 +10,8 @@ from pydantic import BaseModel, StringConstraints
 
 from .analyse import analyse, analyse_correction
 from .config import Settings, load_settings
-from .db import Database
-from .models import Correction, Inspection, Order
+from .db import AlreadyApproved, Database
+from .models import Correction, DecisionRequest, Inspection, Order
 from .orders import normalise_order_id
 from .video import MAX_BYTES, VideoRefused, media_type, save_video
 
@@ -130,6 +130,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if updated is None:
             raise HTTPException(409, "This inspection was decided while you were correcting it.")
         return updated
+
+    @app.post("/api/inspections/{inspection_id}/decision")
+    def decision(inspection_id: int, body: DecisionRequest) -> Inspection:
+        status = "approved" if body.decision == "approve" else "rejected"
+        found = db.get_inspection(inspection_id)
+        if found is None:
+            raise HTTPException(404, "No such inspection.")
+        record = found[0]
+        if record.status == "proposed":
+            if status == "approved":
+                refuse_if_approved(record.order_id)
+            try:
+                db.decide_inspection(inspection_id, status)
+            except AlreadyApproved:
+                refuse_if_approved(record.order_id)
+            record = db.get_inspection(inspection_id)[0]
+        # Repeating the same decision changes nothing and creates nothing.
+        if record.status != status:
+            if record.status == "draft":
+                raise HTTPException(409, "This is an old draft with no proposal to decide.")
+            raise HTTPException(409, f"This inspection is already {record.status}.")
+        return record
 
     # Mounted last so that /api routes take priority.
     if settings.static_dir.is_dir():

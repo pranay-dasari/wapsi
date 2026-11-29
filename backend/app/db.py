@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .models import Action, Inspection, Order, Source
+from .models import Action, Inspection, Order, Source, Status
 from .orders import SAMPLE_ORDERS
 from .parser import ParseResult
 
@@ -60,6 +60,10 @@ ADDED_COLUMNS = {
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class AlreadyApproved(Exception):
+    """The order already has an approved inspection."""
 
 
 class Database:
@@ -176,6 +180,23 @@ class Database:
                 return None
             row = db.execute("SELECT * FROM inspections WHERE id = ?", (inspection_id,)).fetchone()
         return _inspection(row)
+
+    def decide_inspection(self, inspection_id: int, status: Status) -> bool:
+        """Make a proposal final, in one statement.
+
+        Returns False if it was no longer a proposal. Raises AlreadyApproved if
+        another inspection of the same order was approved first.
+        """
+        try:
+            with self.connect() as db:
+                cursor = db.execute(
+                    "UPDATE inspections SET status = ?, decided_at = ? "
+                    "WHERE id = ? AND status = 'proposed'",
+                    (status, now(), inspection_id),
+                )
+                return cursor.rowcount == 1
+        except sqlite3.IntegrityError as problem:
+            raise AlreadyApproved from problem
 
 
 def _proposal_values(reading: ParseResult, action: Action, reason: str) -> dict:

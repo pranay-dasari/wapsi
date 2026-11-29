@@ -30,13 +30,32 @@ export default function App() {
   const [health, setHealth] = useState(null)
   const [orders, setOrders] = useState([])
   const [inspections, setInspections] = useState([])
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState(null)
 
   const loadHistory = useCallback(() => {
     getInspections()
-      .then(setInspections)
+      .then((records) => {
+        setInspections(records)
+        setLoaded(true)
+      })
       .catch((problem) => setError(problem.message))
   }, [])
+
+  // Put one new or changed record into the list straight away.
+  const upsert = useCallback((record) => {
+    setInspections((list) =>
+      list.some((item) => item.id === record.id)
+        ? list.map((item) => (item.id === record.id ? record : item))
+        : [record, ...list],
+    )
+  }, [])
+
+  // order ID -> number of its approved inspection
+  const approved = new Map(
+    inspections.filter((item) => item.status === 'approved').map((item) => [item.order_id, item.id]),
+  )
+  const records = { inspections, approved, onChanged: upsert, onStale: loadHistory }
 
   useEffect(() => {
     Promise.all([getHealth(), getOrders()])
@@ -59,8 +78,8 @@ export default function App() {
       ) : (
         <StatusBanner health={health} />
       )}
-      <NewInspection orders={orders} onSaved={loadHistory} />
-      <History orders={orders} inspections={inspections} />
+      <NewInspection orders={orders} {...records} />
+      <History orders={orders} loaded={loaded} {...records} />
     </main>
   )
 }

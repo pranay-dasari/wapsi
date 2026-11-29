@@ -16,15 +16,14 @@ If port 8000 is busy:
 WAPSI_PORT=8010 docker compose up --build
 ```
 
-## Status
-
-Step 5 of 7.
+## What it does
 
 - Five made-up sample orders, stored in SQLite. No shop or OMS is connected.
 - Speak or type the order ID, the inspection and corrections. The proposal is read back.
-- Optional video evidence (record or upload), saved on local disk and played back in history.
-- Words are read by a keyword parser, or by a language model if you configure one.
-- Not built yet: approval.
+- Optional video evidence (record or upload), saved on local disk and played back.
+- Approve or reject. Only then is a record final (`proposed` to `approved` or `rejected`).
+- Approving twice changes nothing. An order can have only one approved inspection.
+- **Approving only saves the record.** No claim is filed and no stock is updated.
 
 Records and videos are kept in a Docker volume. `docker compose down -v` erases them.
 
