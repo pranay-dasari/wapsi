@@ -19,7 +19,7 @@ def apply_correction(previous: ParseResult, text: str) -> tuple[ParseResult, boo
     kept = list(previous.observations)
     if new.all_clear:  # clears defects, not a wrong item or colour
         kept = [item for item in kept if item.type in WRONG_KINDS]
-    kept = [item for item in kept if item.type not in new.denied]
+    kept = [item for item in kept if not _withdrawn(item, new)]
     match = new.item_match if new.item_match != "unsure" else previous.item_match
     if new.item_match == "yes":
         kept = [item for item in kept if item.type not in WRONG_KINDS]
@@ -54,6 +54,14 @@ def apply_correction(previous: ParseResult, text: str) -> tuple[ParseResult, boo
         understood=previous.understood or new.understood,
     )
     return reading, True
+
+
+def _withdrawn(item: Observation, new: ParseResult) -> bool:
+    """A denial about one place must not erase a finding somewhere else."""
+    if item.type not in new.denied:
+        return False
+    places = {place for kind, place in new.denied_at if kind == item.type}
+    return not places or None in places or item.location in places
 
 
 def _add(observations: list[Observation], item: Observation) -> None:

@@ -42,7 +42,8 @@ docker compose down -v
 
 For when both hands are holding the garment. Tap **Start hands-free** once (and
 **Record video** first, if you want proof), then say the order number, describe the item,
-and say **"check karo"** or **"done"**. Speak any correction, or say **"next order"**.
+and end with **"check karo"** (or pause, then say only **"done"**). Speak any correction, or say
+**"next order"** on its own.
 The mic pauses while WAPSI speaks. Approve and Reject stay as taps on purpose, so a
 misheard word cannot make a record final.
 
@@ -149,6 +150,11 @@ run `docker compose up --build` again. `.env` is ignored by git.
 - A phone cannot use it as it stands: it is not served over HTTPS.
 - The keyword parser knows a limited set of words and spellings. Unusual phrasing and long
   sentences without pauses can be read wrongly. Check the proposal before approving.
+- A correction that names two places and a "no" is not guessed at: it goes to manual review.
+  Casual replies such as "no" or "that is wrong" are not understood either.
+- Spoken order numbers are read digit by digit ("one zero one", not "one oh one").
+- Another website open in the same browser could create records (not approve them), and the
+  server does not check the host name. `/docs` is open.
 - A decision cannot be undone from the screen.
 - Browser recordings may show no total length and may not allow skipping.
 - Videos stay on disk until you remove the Docker volume, including those of rejected

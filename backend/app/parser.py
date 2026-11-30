@@ -89,6 +89,9 @@ LOCATIONS = {
 NEGATION_BEFORE = _words("no not without bina never बिना नो नॉट विदाउट")
 NEGATION_AFTER = _words("nahi nahin nahee nhi nai नहीं नही")
 JOINERS = _words("or ya nor या")
+# "stain free" denies the word just before it. Anywhere else ("free size") it means nothing.
+FREE = _words("free फ्री")
+FREE_DENIES = ("stain", "tear", "other_damage")
 
 FILLER = _words(
     "hai hain h tha thi the ho hua hui hue raha rahi rahe pe par me mein men ka ki ke ko se to toh bhi hi "
@@ -105,6 +108,8 @@ UNSURE_PHRASES = [
     for phrase in (
         "shayad", "maybe", "may be", "perhaps", "unsure", "not sure", "pata nahi", "pata nahin",
         "pata nhi", "lagta hai shayad", "ho sakta", "i think", "confirm nahi", "confused",
+        "not know", "dont know", "no idea", "nahi pata", "malum nahi", "maloom nahi",
+        "नहीं पता", "नही पता", "मालूम नहीं", "डोंट नो",
         "शायद", "पता नहीं", "पता नही", "हो सकता", "नॉट श्योर", "मे बी",
     )
 ]
@@ -124,6 +129,8 @@ class ParseResult:
     unknown_words: list[str] = field(default_factory=list)
     understood: bool = False  # at least one known statement was found
     denied: set[str] = field(default_factory=set)  # said not to be there
+    # Where each denial was said to apply. None means "anywhere".
+    denied_at: set[tuple[str, str | None]] = field(default_factory=set)
     all_clear: bool = False  # "no defect at all" or "everything is fine"
 
     @property
@@ -141,6 +148,10 @@ def parse(transcript: str) -> ParseResult:
             continue
         if _sounds_unsure(tokens):
             # Nothing in a doubtful clause is recorded as seen.
+            result.doubts |= _topics(tokens)
+            continue
+        if _two_places_and_a_denial(tokens):
+            # "sleeve pe daag hai collar pe nahi": which place is denied is a guess.
             result.doubts |= _topics(tokens)
             continue
         _parse_clause(tokens, result, matches)
@@ -161,6 +172,11 @@ def _sounds_unsure(tokens: list[str]) -> bool:
         for phrase in UNSURE_PHRASES
         for start in range(len(tokens) - len(phrase) + 1)
     )
+
+
+def _two_places_and_a_denial(tokens: list[str]) -> bool:
+    places = {LOCATIONS[token] for token in tokens if token in LOCATIONS}
+    return len(places) > 1 and bool((NEGATION_BEFORE | NEGATION_AFTER) & set(tokens))
 
 
 def _kind_of(token: str) -> str | None:
@@ -224,6 +240,8 @@ def _parse_clause(tokens: list[str], result: ParseResult, matches: set[str]) -> 
         if (kind := _kind_of(token)) and not _is_direction(tokens, i)
     }
     negated = _negated(tokens, targets)
+    freed = {i for i, token in enumerate(tokens) if token in FREE and targets.get(i - 1) in FREE_DENIES}
+    negated |= {i - 1 for i in freed}
     places = [i for i, token in enumerate(tokens) if token in LOCATIONS]
     nouns = [i for i, token in enumerate(tokens) if token in ITEM_NOUNS | COLOUR_NOUNS | SIZE_NOUNS]
     has_missing_word = "missing" in targets.values()
@@ -232,7 +250,7 @@ def _parse_clause(tokens: list[str], result: ParseResult, matches: set[str]) -> 
     unknown = [
         token
         for index, token in enumerate(tokens)
-        if index not in targets and token not in known and token not in LOCATIONS and not token.isdigit()
+        if index not in targets and index not in freed and token not in known and token not in LOCATIONS and not token.isdigit()
     ]
 
     everything = [i for i, token in enumerate(tokens) if token in EVERYTHING]
@@ -250,12 +268,17 @@ def _parse_clause(tokens: list[str], result: ParseResult, matches: set[str]) -> 
         if found not in result.observations:
             result.observations.append(found)
 
+    def deny(kind: str, index: int) -> None:
+        place = _nearest(index, places, reach=6)
+        result.denied.add(kind)
+        result.denied_at.add((kind, LOCATIONS[tokens[place]] if place is not None else None))
+
     for index, kind in targets.items():
         denied = index in negated
         if kind in DEFECT_KINDS:
             result.understood = True
             if denied:
-                result.denied.add(kind)
+                deny(kind, index)
             else:
                 observe(kind, index)
         elif kind == "tag":
@@ -264,12 +287,12 @@ def _parse_clause(tokens: list[str], result: ParseResult, matches: set[str]) -> 
             if denied and not has_missing_word:
                 observe("missing_tag", index)
             elif not has_missing_word and not unknown and not set(DEFECT_KINDS) & set(targets.values()):
-                result.denied.add("missing_tag")  # "tag hai"
+                deny("missing_tag", index)  # "tag hai"
         elif kind == "missing":
             result.understood = True
             absent = "missing_tag" if has_tag else "other_damage"
             if denied:
-                result.denied.add(absent)
+                deny(absent, index)
             else:
                 observe(absent, index)
         elif kind == "good_condition":

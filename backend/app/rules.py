@@ -21,7 +21,7 @@ def decide(reading: ParseResult, order_known: bool) -> Decision:
     if not order_known:
         return Decision("manual_review", "This order ID is not in the order list.")
     if reading.uncertain:
-        return Decision("manual_review", "The speaker sounded unsure.")
+        return Decision("manual_review", "The speaker sounded unsure, or the words could mean two things.")
     if not reading.understood:
         return Decision("manual_review", "No inspection finding was understood.")
     if reading.item_match == "unsure":
