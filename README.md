@@ -16,11 +16,8 @@ docker compose up --build
 
 Open http://localhost:8000 in Chrome. No `.env` file and no keys are needed.
 
-If port 8000 is busy:
-
-```bash
-WAPSI_PORT=8010 docker compose up --build
-```
+If port 8000 is busy, change the first number in `ports` in `docker-compose.yml`, for example
+`"8010:8000"`.
 
 To erase all records and videos:
 
@@ -146,7 +143,8 @@ run `docker compose up --build` again. `.env` is ignored by git.
 
 ## Limits
 
-- **No login.** The port is bound to your computer only. Do not expose it to a network.
+- **No login.** Port 8000 is open to your network, so anyone who can reach this computer can
+  see and approve records. Run it only on a network you trust.
 - A phone cannot use it as it stands: it is not served over HTTPS.
 - The keyword parser knows a limited set of words and spellings. Unusual phrasing and long
   sentences without pauses can be read wrongly. Check the proposal before approving.

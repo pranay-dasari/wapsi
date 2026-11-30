@@ -2,8 +2,8 @@ services:
   wapsi:
     build: .
     ports:
-      # This computer only: the app has no login.
-      - "127.0.0.1:${WAPSI_PORT:-8000}:8000"
+      # The app has no login: run it only on a network you trust.
+      - "8000:8000"
     env_file:
       - path: .env
         required: false
