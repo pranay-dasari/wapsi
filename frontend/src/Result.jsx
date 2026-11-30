@@ -9,7 +9,7 @@ import { speak, stopSpeaking } from './speech.js'
 import { SavedVideo } from './VideoEvidence.jsx'
 
 // The latest inspection: read it back, correct it, then approve or reject it.
-export default function Result({ inspection, lang, approvedId, onChanged, onStale }) {
+export default function Result({ inspection, lang, handsFree, approvedId, onChanged, onStale }) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
@@ -81,12 +81,14 @@ export default function Result({ inspection, lang, approvedId, onChanged, onStal
                 autoComplete="off"
               />
             </label>
-            <MicButton
-              lang={lang}
-              label="Speak correction"
-              value={text}
-              onText={(spoken) => setText(spoken.slice(0, 500))}
-            />
+            {!handsFree && (
+              <MicButton
+                lang={lang}
+                label="Speak correction"
+                value={text}
+                onText={(spoken) => setText(spoken.slice(0, 500))}
+              />
+            )}
             <button type="submit" className="primary" disabled={!text.trim() || sending}>
               {sending ? 'Applying…' : 'Apply correction'}
             </button>

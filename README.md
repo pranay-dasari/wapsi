@@ -38,6 +38,14 @@ docker compose down -v
 6. Approve or Reject. Only then is the record final.
 7. The record, with its video, is in the history list.
 
+### Hands-free
+
+For when both hands are holding the garment. Tap **Start hands-free** once (and
+**Record video** first, if you want proof), then say the order number, describe the item,
+and say **"check karo"** or **"done"**. Speak any correction, or say **"next order"**.
+The mic pauses while WAPSI speaks. Approve and Reject stay as taps on purpose, so a
+misheard word cannot make a record final.
+
 ## What is real and what is not
 
 | Part | Status |

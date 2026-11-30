@@ -3,11 +3,12 @@
 // Looked up when used, not at load time.
 export const recognitionClass = () => window.SpeechRecognition || window.webkitSpeechRecognition
 
-export function speak(text, lang) {
-  if (!window.speechSynthesis) return
+export function speak(text, lang, onDone) {
+  if (!window.speechSynthesis) return onDone?.()
   window.speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = lang
+  if (onDone) utterance.onend = utterance.onerror = onDone
   window.speechSynthesis.speak(utterance)
 }
 

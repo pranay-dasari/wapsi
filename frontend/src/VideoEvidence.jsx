@@ -24,7 +24,7 @@ function duration(file) {
 }
 
 // Records with the camera, or takes a file. Reports the chosen video through onChange.
-export default function VideoEvidence({ video, onChange, onRecording }) {
+export default function VideoEvidence({ video, onChange, onRecording, controller }) {
   const [recording, setRecording] = useState(false)
   const [starting, setStarting] = useState(false)
   const [seconds, setSeconds] = useState(0)
@@ -34,6 +34,19 @@ export default function VideoEvidence({ video, onChange, onRecording }) {
   const live = useRef(null)
   const session = useRef(null)
   const mounted = useRef(true)
+  const waiting = useRef(null)
+
+  // Lets hands-free mode end a recording and receive the file.
+  if (controller) {
+    controller.current = () => {
+      const recorder = session.current?.recorder
+      if (recorder?.state !== 'recording') return Promise.resolve(null)
+      return new Promise((resolve) => {
+        waiting.current = resolve
+        recorder.stop()
+      })
+    }
+  }
 
   useEffect(() => {
     if (!video) return setPreviewUrl(null)
@@ -97,7 +110,10 @@ export default function VideoEvidence({ video, onChange, onRecording }) {
         session.current.release()
         if (!mounted.current) return
         const type = (recorder.mimeType || mimeType).split(';')[0]
-        onChange(new File(chunks, `evidence.${type === 'video/mp4' ? 'mp4' : 'webm'}`, { type }))
+        const file = new File(chunks, `evidence.${type === 'video/mp4' ? 'mp4' : 'webm'}`, { type })
+        onChange(file)
+        waiting.current?.(file)
+        waiting.current = null
         setRecording(false)
         onRecording(false)
       }

@@ -385,3 +385,24 @@ button.primary:hover:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Hands-free mode */
+.handsfree {
+  margin-top: 0.9rem;
+  padding: 0.75rem;
+  border: 1px solid #dcc3d3;
+  border-radius: 0.8rem;
+  background: var(--accent-soft);
+}
+
+.handsfree button { width: 100%; background: var(--accent); border-color: var(--accent); color: #fff; }
+.handsfree button:hover:not(:disabled) { background: var(--brand); }
+
+.handsfree-on {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 2;
+  box-shadow: var(--shadow);
+}
+
+.handsfree-on button { background: var(--bad); border-color: var(--bad); }

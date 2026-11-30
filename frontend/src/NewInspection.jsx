@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { createInspection } from './api.js'
+import { useRef, useState } from 'react'
+import { correctInspection, createInspection } from './api.js'
+import HandsFree from './HandsFree.jsx'
 import { readBack } from './labels.js'
 import MicButton, { stopListening } from './MicButton.jsx'
 import Result from './Result.jsx'
@@ -24,6 +25,8 @@ export default function NewInspection({ orders, inspections, approved, onChanged
   const [resultId, setResultId] = useState(null)
   const [video, setVideo] = useState(null)
   const [recording, setRecording] = useState(false)
+  const [handsFree, setHandsFree] = useState(false)
+  const stopVideo = useRef(null)
 
   const result = inspections.find((item) => item.id === resultId)
   const chosen = orderId.trim().toUpperCase().replace(/^WP[\s-]*(?=\d)/, 'WP-')
@@ -31,23 +34,41 @@ export default function NewInspection({ orders, inspections, approved, onChanged
   const ready =
     orderId.trim() !== '' && transcript.trim() !== '' && !saving && !recording && alreadyApproved === undefined
 
-  async function save(event) {
-    event.preventDefault()
-    stopListening()
-    setSaving(true)
+  // Used by both the button and hands-free mode.
+  async function create(id, text) {
     setError(null)
     setResultId(null)
+    const recorded = await stopVideo.current?.()
     try {
-      const saved = await createInspection(orderId, transcript, video)
+      const saved = await createInspection(id, text, recorded ?? video)
       setTranscript('')
       setOrderId('')
       setVideo(null)
       onChanged(saved)
       setResultId(saved.id)
-      speak(readBack(saved, lang), lang)
+      return saved
     } catch (problem) {
       setError(problem.message)
       onStale()
+      throw problem
+    }
+  }
+
+  async function correct(id, text) {
+    const updated = await correctInspection(id, text)
+    onChanged(updated)
+    return updated
+  }
+
+  async function save(event) {
+    event.preventDefault()
+    stopListening()
+    setSaving(true)
+    try {
+      const saved = await create(orderId, transcript)
+      speak(readBack(saved, lang), lang)
+    } catch {
+      // create() has already shown the message.
     } finally {
       setSaving(false)
     }
@@ -80,6 +101,19 @@ export default function NewInspection({ orders, inspections, approved, onChanged
         <p className="muted hint">
           Voice input uses the browser’s speech service. Chrome sends the audio to Google to turn it into text.
         </p>
+
+        <HandsFree
+          lang={lang}
+          orders={orders}
+          approved={approved}
+          inspections={inspections}
+          orderId={chosen}
+          setOrderId={setOrderId}
+          setTranscript={setTranscript}
+          create={create}
+          correct={correct}
+          onActive={setHandsFree}
+        />
 
         <fieldset>
           <legend>
@@ -117,7 +151,9 @@ export default function NewInspection({ orders, inspections, approved, onChanged
             autoComplete="off"
           />
         </label>
-        <MicButton lang={lang} label="Say order ID" onText={(heard) => setOrderId(spokenOrderId(heard).slice(0, 40))} />
+        {!handsFree && (
+          <MicButton lang={lang} label="Say order ID" onText={(heard) => setOrderId(spokenOrderId(heard).slice(0, 40))} />
+        )}
 
         {alreadyApproved !== undefined && (
           <p role="alert" className="outcome outcome-warn">
@@ -137,17 +173,19 @@ export default function NewInspection({ orders, inspections, approved, onChanged
             placeholder="Item sahi hai, collar pe stain hai"
           />
         </label>
-        <MicButton
-          lang={lang}
-          label="Speak inspection"
-          value={transcript}
-          onText={(text) => setTranscript(text.slice(0, 2000))}
-        />
+        {!handsFree && (
+          <MicButton
+            lang={lang}
+            label="Speak inspection"
+            value={transcript}
+            onText={(text) => setTranscript(text.slice(0, 2000))}
+          />
+        )}
         <p className="muted hint">Say whether it is the right item, for example “item sahi hai”.</p>
 
-        <VideoEvidence video={video} onChange={setVideo} onRecording={setRecording} />
+        <VideoEvidence video={video} onChange={setVideo} onRecording={setRecording} controller={stopVideo} />
 
-        {recording && <p className="muted hint">Stop the video before checking.</p>}
+        {recording && !handsFree && <p className="muted hint">Stop the video before checking.</p>}
         <button type="submit" className="primary" disabled={!ready}>
           {saving ? 'Checking…' : 'Check inspection'}
         </button>
@@ -163,6 +201,7 @@ export default function NewInspection({ orders, inspections, approved, onChanged
           key={result.id}
           inspection={result}
           lang={lang}
+          handsFree={handsFree}
           approvedId={approved.get(result.order_id)}
           onChanged={onChanged}
           onStale={onStale}
